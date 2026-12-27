@@ -2,6 +2,10 @@
 
 The signalling module from a WebRTC prototype. A Spring Boot handler relays JSON messages between peers in one shared room. Media stays outside the signalling server.
 
+## Interactive demo
+
+Run `gradle bootRun` and open [the local relay](http://127.0.0.1:8080/). A single page connects two WebSocket clients. Send a message from A, switch to B and reply. Both clients respond to the server heartbeat. No camera, microphone or external connection is needed.
+
 ```mermaid
 flowchart LR
     A[Peer A] <--> S[WebSocket relay] <--> B[Peer B]

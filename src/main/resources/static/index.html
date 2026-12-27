@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two peers, one room · Vagif Ismayilov</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;background:#091424;color:#edf6ff;padding:5vw;font:16px/1.6 system-ui}small{font:12px monospace;letter-spacing:.16em;color:#73edce}h1{font-size:clamp(38px,5.6vw,72px);line-height:1.08;letter-spacing:-.055em;margin:22px 0 40px}main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(230px,1fr);gap:5%;align-items:start}canvas,#view{width:100%;background:#11253a;display:block;border:1px solid #29405b;border-radius:16px}canvas{touch-action:none}section{min-width:0}p{color:#b8cbe1}input,button,select{border:1px solid #3a5874;background:#162c44;color:inherit;padding:11px 14px;font:inherit;border-radius:9px;max-width:100%;margin:5px 3px 5px 0}button{cursor:pointer}button:hover{color:#73edce}button:first-of-type{background:#73edce;color:#102032;border-color:#73edce;font-weight:650}input[type=range]{display:block;width:100%;accent-color:#73edce}output{display:block;padding:16px 0;font:15px/1.7 monospace;color:#ffe395;white-space:pre-line;overflow-wrap:anywhere}#view{padding:18px;overflow-wrap:anywhere}img,video{max-width:100%}label{display:block}#view img{width:48%;margin:1%;border-radius:6px}a{color:#73edce}@media(max-width:690px){main{display:block}section{margin-top:20px}h1{margin:14px 0 20px}}
+</style><small>VAGIF ISMAYILOV　 /　 JAVA　 /　 WEBSOCKET</small><h1>Two peers, one room</h1>
+<main><div id="view" aria-live="polite"></div><section><p>Two local clients join the same Spring WebSocket room. Send a message from either side and watch the other receive it.</p>
+<form id="send"><label>From <select id="from"><option>A</option><option>B</option></select></label>
+<input id="message" maxlength="160" required value="Ready for the next frame"><button>Send →</button></form>
+<p>Single room, no authentication. Only use sample messages.</p><output id="status" aria-live="polite"></output></section></main>
+<script>
+const $=id=>document.getElementById(id),statusText=text=>$("status").textContent=text;
+const board=$("board"),ctx=board?.getContext("2d");
+async function data(args){
+ const r=await fetch("/data?"+new URLSearchParams(args),{headers:{"X-Demo":"local"}});
+ if(!r.ok)throw Error("Could not load this example. Check the local server.");
+ return r.json();
+}
+window.addEventListener("unhandledrejection",e=>statusText(e.reason.message));
+
+const peers={};
+function line(text){
+ const p=document.createElement("p");p.textContent=text;$("view").prepend(p);
+ if($("view").children.length>10)$("view").lastChild.remove();
+}
+for(const name of ["A","B"]){
+ const s=peers[name]=new WebSocket("ws://"+location.host+"/signal");
+ s.onopen=()=>{line(name+" connected");if(Object.values(peers).every(x=>x.readyState===1))statusText("2 / 2 connected")};
+ s.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="ping")return s.send(JSON.stringify({type:"pong"}));
+ if(m.type==="demo")line(m.senderId+" → "+name+"   "+m.text)};
+ s.onclose=()=>statusText("Disconnected · reload to reconnect");
+}
+$("send").onsubmit=e=>{e.preventDefault();const senderId=$("from").value;
+ if(peers[senderId].readyState===1)peers[senderId].send(JSON.stringify({type:"demo",senderId,text:$("message").value}))};
+</script></html>
